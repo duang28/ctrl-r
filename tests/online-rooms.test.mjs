@@ -788,7 +788,7 @@ test('allowlist covers shipped game assets, no directories, drafts or repository
   for(const path of ['/README.md','/site/','/..%2froom/server.mjs','/private.js','/secret.json','/online/lobby.mjs.map','/stills/'])assert.equal(publicAsset(path),null)
   const html=readFileSync(new URL('../site/index.html',import.meta.url),'utf8')
   assert.ok(html.includes('<meta name="neon-room" content="">'))
-  assert.equal(html.match(/garage31\.js\?v=114/g)?.length,2)
+  assert.equal(html.match(/garage31\.js\?v=118/g)?.length,2)
   assert.match(html,/friends\.js\?v=115/)
   assert.match(html,/online\/lobby\.css\?v=115/)
   const code=readFileSync(new URL('../site/garage31.js',import.meta.url),'utf8')
@@ -858,15 +858,16 @@ test('Pages imports, the host worker and dynamic districts stay in one versioned
   assert.equal(versions.get('body-panels.mjs'),'?v=99')
   for(const key of ['sport-seats.mjs'])assert.equal(versions.get(key),'?v=105',key)
   for(const key of ['night-lights.mjs','shores.mjs','awareness.mjs','race-audio.js','cruise.mjs','city-cars.mjs'])assert.equal(versions.get(key),'?v=100',key)
-  assert.equal(versions.get('showroom.css'),'?v=112')
+  for(const key of ['garage31.js','lobby.js','showroom.css','plates.mjs'])assert.equal(versions.get(key),'?v=118',key)
+  for(const key of ['rosso/paint.mjs','rosso/cabin.mjs'])assert.equal(versions.get(key),'?v=115',key)
   assert.equal(versions.get('drive-controls.mjs'),'?v=105')
   for(const key of ['cockpit.mjs'])assert.equal(versions.get(key),'?v=103',key)
-  for(const key of ['garage31.js','race.js','online/link.mjs','online/pair-code.mjs'])assert.equal(versions.get(key),'?v=114',key)
+  for(const key of ['race.js','online/link.mjs','online/pair-code.mjs'])assert.equal(versions.get(key),'?v=114',key)
   for(const key of ['friends.js','online/lobby.mjs','online/lobby.css','online/transport.mjs',
     'online/direct.mjs','online/host-core.mjs','online/face.mjs','online/face-wire.mjs','online/face-room.mjs',
     'online/scanner.mjs','online/pairing.mjs'])assert.equal(versions.get(key),'?v=115',key)
   assert.equal(versions.get('online/vendor/jsQR.js'),'?v=1.4.0')
-  for(const key of ['lobby.js','landmarks.mjs',
+  for(const key of ['landmarks.mjs',
     'west-bund.mjs','course.mjs','course-props.mjs','challenges.mjs','gantry.mjs','guide.mjs','legend.mjs',
     'rivals.mjs','sh-routes.mjs','shanghai-sky.mjs'])
     assert.equal(versions.get(key),'?v=107',key)

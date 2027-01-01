@@ -73,7 +73,7 @@ window.syncGarage=id=>{
  else start.removeAttribute('aria-describedby')
  dots.forEach((b,i)=>{
   const [name,color]=(id===4?mazda:id===2?lambo:id===3?se:regular)[i]
-  b.title=name;b.setAttribute('aria-label',name);b.style.background=color
+  b.title=name;b.setAttribute('aria-label',name);b.style.setProperty('--c',color)
  })
 }
 window.syncGarage(0)

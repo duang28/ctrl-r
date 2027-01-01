@@ -1,5 +1,5 @@
 // PBR trim with filtered fabric and twill microstructure.
-function finishCabin458(root){
+function finishCabin458(root,kit){
  const seen=new Set();
  root.traverse(o=>{
    if(!o.isMesh)return;
@@ -12,7 +12,8 @@ function finishCabin458(root){
    m.customProgramCacheKey=()=> '458/'+kind;
    m.onBeforeCompile=g=>{
     g.vertexShader='varying vec3 trimPos;\n'+g.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntrimPos=position;');
-    g.fragmentShader='varying vec3 trimPos;\n'+g.fragmentShader.replace('#include <tonemapping_fragment>',`
+    g.uniforms.seatKit458=kit;
+    g.fragmentShader='uniform float seatKit458; varying vec3 trimPos;\n'+g.fragmentShader.replace('#include <tonemapping_fragment>',`
      vec2 weave=vec2(trimPos.x+.58*trimPos.z,trimPos.y+.69*trimPos.z);
      float scale=length(fwidth(weave));
      float detail=1.-smoothstep(.001,.004,scale);
@@ -68,7 +69,29 @@ function finishCabin458(root){
        outgoingLight+=vec3(.046,.016,.012)*outline+vec3(.015,.006,.011)*pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.);
        outgoingLight*=mix(.62,1.,smoothstep(.0,.028,abs(trimPos.y-.826)));
        outgoingLight+=vec3(.033,.017,.019)*pow(keyLight,19.);
+       ${kind==='Rosso cushion'||kind==='Rosso webbing'?`
+       if(seatKit458>.5){
+         float dx=abs(trimPos.x)-.352;
+         float aa=max(fwidth(dx)*.6,.00045);
+         float reach=max(1.-smoothstep(.43,.6,trimPos.y),smoothstep(-.06,.145,trimPos.z));
+         float stripe=1.-smoothstep(.059-aa,.059+aa,abs(dx)-.086*reach);
+         vec3 fabric=seatKit458<1.5?vec3(1.,.66,.006):vec3(.014,.094,.36);
+         vec3 piping=vec3(.009,.009,.012);
+         if(seatKit458>1.5){
+           piping=mix(vec3(.003,.34,.113),vec3(.98),smoothstep(-.004-aa,-.004+aa,dx));
+           piping=mix(piping,vec3(.82,.012,.012),smoothstep(.004-aa,.004+aa,dx));
+         }
+         fabric=mix(fabric,piping,1.-smoothstep(.009-aa,.009+aa,abs(dx)));
+         float perforation=1.-smoothstep(.12,.32,length(fract(weave*162.)-.5));
+         outgoingLight=mix(outgoingLight,fabric*(.47+.55*keyLight+.09*fibre*detail)*(1.-.36*detail*perforation),stripe);
+       }`:''}
      `:''}
+     ${kind==='Centre welt'?`
+       if(seatKit458>1.5 && abs(abs(trimPos.x)-.352)<.014 && trimPos.y<.83){
+         float x=abs(trimPos.x)-.352;
+         outgoingLight=mix(vec3(.002,.32,.1),vec3(.94),smoothstep(-.005,-.003,x));
+         outgoingLight=mix(outgoingLight,vec3(.78,.01,.01),smoothstep(.003,.005,x));
+       }`:''}
      ${kind==='Graphite shell'?'outgoingLight=baseTrim*.34+softLight*.19+vec3(.09,.105,.13)*sheen;':''}
      gl_FragColor.rgb=max(vec3(0.),outgoingLight);
      #include <tonemapping_fragment>`);
@@ -97,7 +120,7 @@ function applyTrim458(materials,index){
 }
 
 export function fitCabin(root,{C,doors,parts,redraw}){
- const materials=finishCabin458(root)
+ const kit={value:0},materials=finishCabin458(root,kit)
  root.rotation.y=-Math.PI/2
  root.scale.setScalar(4.53/4.5236)
  root.position.y=.025
@@ -112,9 +135,19 @@ export function fitCabin(root,{C,doors,parts,redraw}){
  for(const part of parts)if(part.name.includes('_mm_cab_'))part.visible=false
  const buttons=[...document.querySelectorAll('[data-trim]')]
  function trim(i){
+   kit.value=0
    applyTrim458(materials,i)
    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
  }
- for(const [i,b] of buttons.entries())b.onclick=()=>{trim(i);redraw()}
+
  trim(0)
+ let manual=0
+ buttons.forEach((b,i)=>b.onclick=()=>{manual=i;trim(i);redraw()})
+ return paint=>{
+   if(paint!==1&&paint!==2){trim(manual);return}
+   trim(3)
+   kit.value=paint
+   const colors={'Rosso cushion':'#1b1c21','Rosso webbing':paint===1?'#f6ba00':'#162e56','Contrast thread':paint===1?'#ffd444':'#c33829','Seat insert':'#171920'}
+   for(const m of materials)if(colors[m.name])m.color.set(colors[m.name])
+ }
 }

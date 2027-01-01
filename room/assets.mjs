@@ -9,7 +9,7 @@ const files=new Set((
   'grid.css session82.css showroom.css cockpit.mjs dash/0.webp dash/1.webp dash/2.webp dash/3.webp dash/4.webp '+
   'grid-sh-free.webp grid-west.webp grid-west-wide.webp grid-sh-time.webp grid-sh-drift.webp grid-sh-drift-wide.webp '+
   'grid-458.webp grid-central.webp grid-central-sky.webp grid-gate.webp grid-lake.webp grid-sf90.webp grid-taxi.webp grid-kennedy.webp grid-wheel.webp grid-arts.webp grid-tunnel.webp '+
-  'friends.js garage31.js interaction.js lobby.js race.js race-audio.js spider.js tuning.js '+
+  'friends.js plates.mjs garage31.js interaction.js lobby.js race.js race-audio.js spider.js tuning.js '+
   'circuit.css compact.css driving-guide.css duel.css interaction.css lobby.css quality.css race.css rival-reactions.css tuning.css '+
   'assembly.glb huracan.glb italia30.glb rx7.glb spider.glb urus.glb '+
   'hk-city.mjs hk-routes.mjs north-bund.mjs west-bund.mjs shanghai-sky.mjs sh-routes.mjs harbour-modes.webp sf90-drift.webp se-amber.webp se-near.webp se-open.webp se-orange.webp se-seat.webp se-white.webp '+

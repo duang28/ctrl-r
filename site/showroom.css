@@ -502,3 +502,16 @@ body.compact:not(.stills) #modes.grid79[open] {
 @media (orientation:portrait) and (max-width:590px) {
   #modes.grid79 #gridShell:is(#gridShell) .modeTop #district {position:relative;left:auto;top:0}
 }
+
+/* Frosted paint */
+#quick #colors button[data-paint]{position:relative;background:radial-gradient(ellipse 84% 80% at 27% 12%,#ffffff73,transparent 74%),linear-gradient(145deg,#fff2 12%,#1b102820 70%,#ffffff4a),color-mix(in srgb,var(--c) 85%,transparent);box-shadow:inset 0 1px 2px #ffffffda,inset 0 -3px 6px #ffffff54,inset -4px -6px 14px #13082836,0 3px 8px #07061955;border:1px solid #ffffff84;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#quick #colors button[data-paint]::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:.19;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='92'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.96' d='M0 0h92v92H0z'/%3E%3C/svg%3E")}
+body .layout #quick #editPlate{
+ display:flex;grid-column:1/-1;align-items:center;justify-content:flex-start;gap:9px;
+ width:100%;height:42px;min-height:38px;padding:6px 9px 0;border:0;border-top:1px solid #fff2;
+ background:transparent;box-shadow:none;border-radius:0;color:white;font:650 15px system-ui
+}
+body .layout #quick #editPlate svg{width:23px;height:23px;color:#d2bcff}
+body .layout #quick #editPlate span{margin-left:auto;color:#d7c6ff;white-space:nowrap}
+body .layout #quick #editPlate{white-space:nowrap}
+body .layout #quick #editPlate span{width:auto;border:0;background:none;box-shadow:none;letter-spacing:0;padding:0}

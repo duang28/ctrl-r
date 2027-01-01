@@ -51,6 +51,23 @@ export function coat458(shader,glass){
      strength*=.69+.31*smoothstep(.06,.71,original.r);
      strength+=.146*exp(-6.*abs(h458-.5));
      vec3 pigment=driverColor.r<0.?vec3(.739,.006,.014):.88*driverColor;
+     // Paint space stays attached to the panel when the bonnet opens.
+     bool yellow458=driverColor.r>.94 && driverColor.g>.65 && driverColor.b<.1;
+     bool blue458=driverColor.r<.08 && driverColor.r>=0. && driverColor.b>.6 && driverColor.g<.3;
+     if(yellow458||blue458){
+       float z458=abs(local458.z);
+       float aa=max(.0009,fwidth(z458)*.55);
+       float line=1.-smoothstep(.147-aa,.147+aa,z458);
+       float white=1.-smoothstep(.085-aa,.085+aa,z458);
+       float pin=1.-smoothstep(.004-aa,.004+aa,abs(z458-.094));
+       vec3 rail=yellow458?vec3(.018,.022,.036):vec3(.024,.049,.12);
+       vec3 band=mix(rail,vec3(.99,1.,1.),max(white,pin*.82));
+       // Stop at the nose badge and the top of the tail, clear of both bumpers.
+       float deck=smoothstep(.48,.55,local458.y)*smoothstep(-2.03,-2.02,local458.x)
+                  *(1.-smoothstep(2.11,2.13,local458.x));
+       pigment=mix(blue458?vec3(.018,.115,.45):pigment,band,line*deck);
+       strength=max(strength,.62+.24*rise+.065*sweep);
+     }
      vec3 baseRed=pigment*(strength*strength+.045);
      float contour=1.-smoothstep(.0,.032,abs(h458-.368));
      float strip=1.-smoothstep(.002,.047,abs(h458-.902));

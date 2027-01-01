@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="ctrl-r-180.png">
 <template id="garagePreload">
 <link rel="preload" href="cover30.webp" as="image" fetchpriority="high">
-<link rel="preload" href="garage31.js?v=114" as="script">
+<link rel="preload" href="garage31.js?v=118" as="script">
 <link rel="modulepreload" href="display.mjs?v=67">
 <link rel="preload" href="rosso/lake.webp" as="image">
 <link rel="preload" href="lakeside-30.webp" as="image">
@@ -14,9 +14,9 @@
 <link rel="preload" href="sky30.jpg" as="image">
 <link rel="modulepreload" href="halo.mjs?v=62">
 <link rel="modulepreload" href="optics.mjs?v=73">
-<link rel="modulepreload" href="rosso/paint.mjs?v=61">
+<link rel="modulepreload" href="rosso/paint.mjs?v=115">
 <link rel="modulepreload" href="rosso/latches.mjs?v=45">
-<link rel="modulepreload" href="rosso/cabin.mjs?v=49">
+<link rel="modulepreload" href="rosso/cabin.mjs?v=115">
 <link rel="modulepreload" href="rosso/night.mjs?v=48">
 <link rel="modulepreload" href="shore-view.mjs?v=61">
 <link rel="modulepreload" href="vehicle-finish.mjs?v=77">
@@ -280,7 +280,7 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
 <link rel="manifest" href="neon-manifest.json?v=90">
 
 <script type="module" src="compact.mjs?v=105"></script>
-<link rel="stylesheet" href="grid.css?v=112"><link rel="stylesheet" href="session82.css?v=94"><link rel="stylesheet" href="showroom.css?v=112">
+<link rel="stylesheet" href="grid.css?v=112"><link rel="stylesheet" href="session82.css?v=94"><link rel="stylesheet" href="showroom.css?v=118">
 </head>
 <body>
 <header><div><p class="placename">金鸡湖 · 夜间展厅</p><h1>Ferrari <span>458</span> Italia</h1></div><div id="status" class="status" role="status" aria-busy="true">载入 3D</div></header>
@@ -352,6 +352,7 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
 <div id="quick" role="group" aria-label="车辆外观">
   <div id="moreTitle" hidden>车辆外观<button type="button" aria-label="关闭车辆外观"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
  <div id="colors" role="group" aria-label="车漆颜色"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c4 0 0-6 4-6h2C26 16 22 2 12 2Z"/><path d="M6 11h1m2-4h1m4 0h1m2 4h1" stroke-width="3"/></svg></div>
+ <button type="button" id="editPlate" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 10h3m3 0h8M5 14h6m3 0h1m3 0h1"/></svg>上牌<span></span>›</button>
  <div id="lids458" role="group" aria-label="车辆前后盖">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15v-2l2-1 4-4h7l4 4 3 1v3h-2M4 16H2m6 0h8M8 12h11M8 8 3 5m12 3 6-3"/><circle cx="6" cy="16" r="2"/><circle cx="18" cy="16" r="2"/></svg>
    <div>
@@ -785,8 +786,8 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
  observer.observe(stage,{attributes:true,attributeFilter:['data-ready']})
 })()
 </script>
-<script src="lobby.js?v=107"></script>
-<template id="garageScript"><script src="garage31.js?v=114"></script></template>
+<script src="lobby.js?v=118"></script>
+<template id="garageScript"><script src="garage31.js?v=118"></script></template>
 <script defer src="friends.js?v=115"></script>
 <script defer src="interaction.js?v=88"></script>
 </body>
