@@ -102,7 +102,7 @@
     release?.()
     if(configured||direct)window.neonGarage.cancelDefault?.()
     try{
-      room??=import('./online/lobby.mjs?v=115').then(mod=>mod.installRoom({direct,notice,
+      room??=import('./online/lobby.mjs?v=120').then(mod=>mod.installRoom({direct,notice,
         launch:async link=>{
           const game=await boot()
           if(!link.stopped)await game.enterRace(link)

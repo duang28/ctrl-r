@@ -1,6 +1,6 @@
-import {createFaceRoom,readRoom} from './face-room.mjs?v=115'
+import {createFaceRoom,readRoom} from './face-room.mjs?v=120'
 import {limiter} from './limits.mjs?v=113'
-import {REJOIN_MS} from './protocol.mjs?v=69'
+import {REJOIN_MS} from './protocol.mjs?v=120'
 
 const now=()=>performance.now()
 function parse(data) {
@@ -19,7 +19,7 @@ function write(channel,m) {
 // Same interface as connectRoom, no socket or server identity. Negotiated
 // channel 0 carries ordered room changes and cues, channel 1 carries only
 // replaceable inputs / snapshots. The channel fixes the remote driver's slot.
-export function connectFace({host,pc,control,drive,onMessage,onStatus,onData}) {
+export function connectFace({host,route,pc,control,drive,onMessage,onStatus,onData}) {
   const slot=host?0:1,peer=1-slot
   const opened=now(),permits=limiter(60,1200,now)
   let stopped=false,connected=true,seen=opened,lastPoll=seen,lost=null
@@ -27,7 +27,7 @@ export function connectFace({host,pc,control,drive,onMessage,onStatus,onData}) {
   const room=host?createFaceRoom(now,state=>{
     if(connected&&!write(control,state))return failed()
     queueMicrotask(()=>{if(!stopped)onMessage(state)})
-  },()=>failed()):null
+  },()=>failed(),route):null
 
   function send(m) {
     if(stopped||!connected)return false

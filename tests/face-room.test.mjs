@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {createFaceRoom,readRoom} from '../site/online/face-room.mjs'
 import {createMatch} from '../site/online/match.mjs'
 
-function fixture() {
+function fixture(route) {
   let time=1000,state
   const room=createFaceRoom(()=>time,m=>{
     state=readRoom(m)
     assert.ok(state,'host publishes a valid two-seat state')
-  })
+  },undefined,route)
   const send=(slot,type,extra={})=>room.receive(slot,{type,revision:state.revision,round:state.round,...extra})
   function start() {
     assert.ok(send(0,'ready',{ready:true}))
@@ -128,4 +128,38 @@ test('a guest rejects bad state and never passes unrelated remote room controls 
   assert.ok(loading)
   assert.equal(readRoom({...loading,phase:'lobby'},loading),null)
   assert.ok(readRoom({...loading,phase:'lobby',revision:2},loading))
+})
+
+test('all six host tracks synchronize and validate the exact finish distance',()=>{
+  for(const [route,length] of Object.entries({central:1860,crossing:7200,xuhui:5600,bund:4800,lake:8000,port:4200})){
+    const f=fixture(route)
+    const before=f.state
+    assert.equal(before.rules.route,route)
+    assert.ok(!f.send(1,'rules',{rules:{...before.rules,route:'lake'}}))
+    if(route==='crossing')assert.ok(!f.send(0,'rules',{rules:{...before.rules,laps:2}}))
+    const laps=route==='crossing'?1:2
+    assert.ok(f.send(0,'rules',{rules:{route,laps,level:'casual'}}))
+    assert.equal(readRoom(f.state,before).rules.route,route)
+    f.start()
+    f.send(0,'loaded')
+    f.send(1,'loaded')
+    const {rules,grid,round}=f.state
+    const race=createMatch(rules,grid,round)
+    for(let i=0;i<530;i++)race.step()
+    assert.ok(race.frame().cars.flat().every(Number.isFinite))
+    const rows=[0,1,2,3].map(slot=>({slot,time:160+slot,metres:length*laps,assisted:false}))
+    assert.ok(!f.send(0,'finish',{rows:rows.map(r=>({...r,metres:r.metres+1}))}))
+    assert.ok(f.send(0,'finish',{rows}))
+    assert.deepEqual(f.state.result,rows)
+  }
+})
+test('a map change invalidates previous readiness and honours only the latest host revision',()=>{
+  const f=fixture('lake'),before=f.state
+  for(const i of [0,1])f.send(i,'ready',{ready:true})
+  f.send(0,'rules',{rules:{route:'central',laps:1,level:'casual'}})
+  for(const i of [0,1])f.send(i,'ready',{ready:true,revision:before.revision})
+  assert.ok(f.state.players.slice(0,2).every(p=>!p.ready))
+  assert.equal(f.state.rules.route,'central')
+  f.start()
+  assert.equal(f.state.phase,'loading')
 })

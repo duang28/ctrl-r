@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="ctrl-r-180.png">
 <template id="garagePreload">
 <link rel="preload" href="cover30.webp" as="image" fetchpriority="high">
-<link rel="preload" href="garage31.js?v=118" as="script">
+<link rel="preload" href="garage31.js?v=120" as="script">
 <link rel="modulepreload" href="display.mjs?v=67">
 <link rel="preload" href="rosso/lake.webp" as="image">
 <link rel="preload" href="lakeside-30.webp" as="image">
@@ -271,7 +271,7 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
 <script type="module" src="tuning.js?v=83"></script><link rel="stylesheet" href="rosso/style.css?v=68">
 <link rel="stylesheet" href="quality.css?v=60">
 <link rel="stylesheet" href="compact.css?v=105">
-<link rel="stylesheet" href="online/lobby.css?v=115">
+<link rel="stylesheet" href="online/lobby.css?v=120">
 <meta name="neon-room" content="">
 <meta name="theme-color" content="#061425">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -555,7 +555,7 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
    </div>
   </section>
   <section class="roomBox roomRoster">
-   <div class="roomLine"><h3 id="roomTrack"></h3><button id="roomEdit">改规则</button></div>
+   <div class="roomLine"><h3 id="roomTrack"></h3><button id="roomEdit">赛道与规则</button></div>
    <p id="raceRules"></p>
    <ol id="roomSeats" aria-label="车手和准备状态"></ol>
    <div class="roomLine roomNetwork"><small id="roomPing"></small><button id="retryPeer">重试直连</button></div>
@@ -563,7 +563,9 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
   </section>
  </div>
  <section class="roomBox" id="roomOptions" hidden>
-   <h3>比赛规则</h3>
+   <div id="onlineCities" role="group" aria-label="选择联机城市">
+    <button type="button">苏州</button><button type="button">香港</button><button type="button">上海</button>
+   </div>
    <div id="onlineTracks" role="group" aria-label="联机赛道">
     <button data-track="port" aria-pressed="true"><svg viewBox="0 0 240 120" aria-hidden="true"><path/></svg>星港码头 <small>4.2 km</small></button>
     <button data-track="lake" aria-pressed="false"><svg viewBox="0 0 240 120" aria-hidden="true"><path/></svg>金鸡湖 <small>8.0 km</small></button>
@@ -787,8 +789,8 @@ nav button[data-car]::after{content:"";position:absolute;bottom:5px;left:38%;wid
 })()
 </script>
 <script src="lobby.js?v=118"></script>
-<template id="garageScript"><script src="garage31.js?v=118"></script></template>
-<script defer src="friends.js?v=115"></script>
+<template id="garageScript"><script src="garage31.js?v=120"></script></template>
+<script defer src="friends.js?v=120"></script>
 <script defer src="interaction.js?v=88"></script>
 </body>
 </html>

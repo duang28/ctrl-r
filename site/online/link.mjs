@@ -1,6 +1,7 @@
-import {buttons, HZ, IDS, NAMES, isSlot, validInput, validCue} from './protocol.mjs?v=69'
-import {createPresentation} from './presentation.mjs?v=107'
+import {buttons, HZ, IDS, NAMES, isSlot, validInput, validCue} from './protocol.mjs?v=120'
+import {createPresentation} from './presentation.mjs?v=120'
 import {liveries} from '../opponents.mjs?v=79'
+import {course} from '../course.mjs?v=107'
 import {formatTime} from '../session.mjs?v=67'
 
 export function createLink(wire,initial,leave,failed,saved=null) {
@@ -35,7 +36,7 @@ export function createLink(wire,initial,leave,failed,saved=null) {
     if(!away && !hold && cues.length<12)cues.push(event)
   }
   if(host) {
-    worker=new Worker(new URL('./worker.mjs?v=107',import.meta.url),{type:'module',name:'neon-referee'})
+    worker=new Worker(new URL('./worker.mjs?v=120',import.meta.url),{type:'module',name:'neon-referee'})
     worker.onerror=()=>{if(!stopped)failed()}
     worker.onmessage=({data:m})=>{
       if(stopped)return
@@ -135,7 +136,7 @@ export function createLink(wire,initial,leave,failed,saved=null) {
         clearInterval(repeat)
         const rows=room.result.map(({slot:i,metres,time,assisted},index)=>({
           id:IDS[i],you:i===slot,rank:index+1,name:(grid[i]?'车手 ':'AI ')+NAMES[i]+(assisted?' · 托管':''),
-          time:time!=null?formatTime(time):'还剩 '+Math.ceil((rules.route==='port'?4200:8000)*rules.laps-metres)+' m'
+          time:time!=null?formatTime(time):'还剩 '+Math.ceil(course(false,rules.route).L*rules.laps-metres)+' m'
         }))
         callbacks?.finish(rows)
       }

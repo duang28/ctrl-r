@@ -1,5 +1,5 @@
-import {VERSION, DEFAULT_RULES, grace, isToken, isCode, isSlot, cleanRules, validInput, validFrame, validResult, validCue, compare} from './protocol.mjs?v=69'
-import {LAP, PORT_LAP} from '../course.mjs?v=107'
+import {VERSION, DEFAULT_RULES, grace, isToken, isCode, isSlot, cleanRules, validInput, validFrame, validResult, validCue, compare} from './protocol.mjs?v=120'
+import {course} from '../course.mjs?v=107'
 
 import {limiter} from './limits.mjs?v=113'
 import {scoreRound} from './standings.mjs?v=113'
@@ -361,7 +361,7 @@ export function createLobby({now=Date.now,ice=()=>[],direct=false,retired=new Ma
       } else return
     } else if(r.phase==='race') {
       if(host && m.type==='finish') {
-        const distance=(r.rules.route==='port'?PORT_LAP:LAP)*r.rules.laps
+        const distance=course(false,r.rules.route).L*r.rules.laps
         if(!validResult(m.rows,distance))return fail(c,'result')
         r.phase='finished'
         r.hold=null

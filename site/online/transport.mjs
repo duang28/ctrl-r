@@ -1,4 +1,4 @@
-import {VERSION, grace, isSlot} from './protocol.mjs?v=69'
+import {VERSION, grace, isSlot} from './protocol.mjs?v=120'
 
 // Configuration belongs to the deploying site. An invitation may only
 // supply an invitation, never a WebSocket target or ICE server.

@@ -5377,6 +5377,7 @@ function frontGuide(root,id){
 const loaded=new Map(),switches=[...document.querySelectorAll('[data-car]')];
 let activeCar=0,serial=0;
 const lacquer={value:_r(-1,0,0)},choices=[0,3,1,3,4],factory=choices.slice();
+const seBlackHandles={value:false}
 function paintRGB(car,id){
  if(car===0&&id===1)return [1,.81,.012]
  if(car===0&&id===2)return [.035,.215,.72]
@@ -5395,6 +5396,7 @@ function setPaint(id){
  plates.select(activeCar)
  choices[activeCar]=id;
  if(activeCar===3){
+   seBlackHandles.value=id===4
    const orange=id===1;
    Ot('car-info').textContent=['经典红','原厂橙','海蓝','珍珠白','原厂灰 · Grigio Telesto'][id]+(orange?' · 橙黑座舱':' · 黑紫座舱')+' · 四门独立开合';
    for(const m of loaded.get(3)?.userData.seAccents||[])setSETrim(m,orange)
@@ -5417,6 +5419,11 @@ document.querySelectorAll('[data-paint]').forEach((b,j)=>b.onclick=()=>setPaint(
 // Preserve the native material for lamps, painted-in trim and turn signals.
 function seriesCoat(h,id,glass,point){
  const atlas=point==='driverPoint'
+ const urus=id===3&&!glass
+ if(urus){
+  h.uniforms.seBlackHandles=seBlackHandles
+  h.fragmentShader='uniform bool seBlackHandles;\n'+h.fragmentShader
+ }
  Object.assign(h.uniforms,{seriesTint:lacquer,driving458})
  if(!atlas)Object.assign(h.uniforms,reflectedCoast,{surfaceView})
  const protect=id===1&&glass?'p.x < -1.46 || p.x > 1.7':
@@ -5458,6 +5465,10 @@ function seriesCoat(h,id,glass,point){
    ${id===3?`if(p.x>2.18&&p.y>.70&&p.y<1.19){
      float hatch=smoothstep(2.18,2.23,p.x)*(1.-smoothstep(.63,.82,p.z))*smoothstep(.72,.78,p.y)*(1.-smoothstep(.96,1.0,p.y));
      finish=mix(finish,pigment*(.56+.23*smoothstep(.75,.995,p.y))+vec3(.026,.034,.05)+glint*.10,.84*hatch);
+   }`:''}
+   ${urus?`if(seBlackHandles && coachTrim<-.5){
+     finish=vec3(.018,.021,.029)*(.65+.55*key)+sky*(.12+.42*edge)+glint*.86+.046*edge;
+     finish+=vec3(.15,.17,.21)*(1.-smoothstep(.025,.14+aa,abs(h-.68)));
    }`:''}
    float alpha=1.;
    `}
@@ -5727,6 +5738,36 @@ vec3 seAlloy(vec2 st,vec3 point,vec3 N,vec3 V,vec3 original){
     #include <opaque_fragment>`);
  }
 }
+// Urus handles and buttons are separate islands in the painted doors.
+// Mark whole islands in source coordinates to exclude the painted recess.
+// Negative trim follows the handle through door motion and race copies.
+function markSEHandles(mesh){
+ const g=mesh.geometry,p=g.attributes.position,idx=g.index.array
+ const rear=mesh.name[2]==='2'
+ const parent=new Uint16Array(p.count)
+ const outside=new Uint8Array(p.count)
+ const root=i=>{while(parent[i]!==i)i=parent[i];return i}
+ // Join duplicate vertices at UV seams before classifying components.
+ const vertices=new Map()
+ for(let i=0;i<p.count;i++){
+  const key=[p.getX(i),p.getY(i),p.getZ(i)].join(',')
+  parent[i]=vertices.get(key)??i
+  vertices.set(key,parent[i])
+ }
+ for(let i=0;i<idx.length;i+=3){
+  const a=root(idx[i])
+  parent[root(idx[i+1])]=a
+  parent[root(idx[i+2])]=a
+ }
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=Math.abs(p.getZ(i))
+  if(!(rear?x>1&&x<1.27&&y>.99&&y<1.06&&z>.93:
+             x>-.12&&x<.15&&y>.91&&y<.97&&z>.96))outside[root(i)]=1
+ }
+ const mask=new Float32Array(p.count)
+ for(let i=0;i<p.count;i++)if(!outside[root(i)])mask[i]=-1
+ g.setAttribute('_trim',new p.constructor(mask,1))
+}
 function finishCoachwork(obj,id){
  obj.traverse(mesh=>{
   if(!mesh.isMesh)return;
@@ -5741,6 +5782,7 @@ function finishCoachwork(obj,id){
    (suv?/^Whl_HD/.test(n):id===2&&/^Mesh1_(disc_|d_)/.test(n))?'brake':'';
   if(suv&&kind==='rim'&&m.map){seRimMaterial(m);return}
   if(!kind||suv&&kind!=='body')return;
+  if(suv&&body&&/^D[LR][12]_17$/.test(n))markSEHandles(mesh)
   const trim=suv&&body&&!!mesh.geometry.attributes._trim,rest=mesh.matrixWorld.clone();
   const metal=kind==='rim',rubber=kind==='tyre',isFDWheel=fd&&metal;
   m.map=null;m.roughness=rubber?.81:.39;m.metalness=rubber?0:.33;m.transparent=false;m.depthWrite=true;m.alphaTest=0;m.opacity=1;
@@ -6668,10 +6710,10 @@ launch.onclick=()=>enterRace(null)
 // chooses a course. No scene, vehicles or render targets are built here.
 Ot('challenge').addEventListener('click',()=>{
  if(!navigator.connection?.saveData && Ot('challenge').getAttribute('aria-disabled')!=='true')
-   import('./race.js?v=114').catch(()=>{})
+   import('./race.js?v=120').catch(()=>{})
 },{once:true})
 let preparing
-async function prepareRace(route){
+async function prepareRace(route,withTraffic=false){
  // Opening Friends while a showroom model is changing must not advertise
  // readiness before enterRace() can actually take the renderer.
  const challenge=Ot('challenge')
@@ -6685,7 +6727,7 @@ async function prepareRace(route){
  })
  if(!preparing){
   preparing=(async()=>{
-   const {createRace}=await import('./race.js?v=114');
+   const {createRace}=await import('./race.js?v=120');
    raceModule=await createRace({s,car:garageCar,shanghaiViews:async()=>{await loadShanghai();return [eastSky.value.image,westSky.value.image]},harbour:port,waterfront,eastbank,surfaceView,reflectedCoast,shadow:d,phone,quality,target:Mn,scene:Hs,cam:pt,group:bt,mesh:_t,plane:yi,material:Zt,shader:fn,texture:Js,light:bi,hemi:nr,vec:_r,exit(){
     driving458.value=0;surfaceView.value.set(0,0,0);setPaint(choices[activeCar]);racing=null;Di.prepend(s.domElement);n.enabled=true;lastFrame='';quality.enter(false);q();launch.disabled=false;Ot('challenge').focus({preventScroll:true})
    }})
@@ -6693,7 +6735,7 @@ async function prepareRace(route){
  }
  await preparing
  if(route==='central'||route==='crossing')await loadHarbourImage()
- await raceModule.loadDistrict(route,Ot('modes').dataset.choice==='free')
+ await raceModule.loadDistrict(route,withTraffic)
 }
 async function enterRace(link){
  if(racing||launch.disabled||Ot('challenge').disabled){
@@ -6712,7 +6754,7 @@ async function enterRace(link){
   }
   if(driver&&!raceCars.has(driver))raceCars.set(driver,buildDriver(driver))
   if(!raceModule)launch.textContent='载入赛道 …'
-  await prepareRace(link?.rules.route||Ot('modes').dataset.route)
+  await prepareRace(link?.rules.route||Ot('modes').dataset.route,!link&&Ot('modes').dataset.choice==='free')
   if(link?.stopped){launch.disabled=false;return}
   if(link)lacquer.value.set(...link.paint)
   driving458.value=1;Ot('modes').close();n.enabled=false;racing=raceModule

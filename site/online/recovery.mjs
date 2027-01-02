@@ -1,4 +1,4 @@
-import {VERSION,grace,isSlot,isToken} from './protocol.mjs?v=69'
+import {VERSION,grace,isSlot,isToken} from './protocol.mjs?v=120'
 
 // A tab-local, one-use handoff across a reload. No address or credential in
 // the fragment, persistent garage preferences, analytics, or multiplayer data.

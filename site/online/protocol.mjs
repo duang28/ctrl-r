@@ -29,8 +29,10 @@ export function cleanRules(r) {
   if(!validRules(r))return null
   return {route:r.route,laps:r.laps,level:r.level}
 }
-export const validRules = r => r && ['port','lake'].includes(r.route) &&
-  int(r.laps,1,9) && typeof r.level==='string' && Object.hasOwn(LEVELS,r.level)
+// Only full driving routes can be raced. The harbour tunnel has no return leg.
+export const TRACKS=Object.freeze(['port','lake','central','crossing','xuhui','bund'])
+export const validRules = r => r && TRACKS.includes(r.route) &&
+  int(r.laps,1,r.route==='crossing'?1:9) && typeof r.level==='string' && Object.hasOwn(LEVELS,r.level)
 export const validInput = m => m?.type==='input' && int(m.mask,0,63) &&
   int(m.seq,1,2147483647) && int(m.tick,-3*HZ,2**31-1)
 export function buttons(down) {

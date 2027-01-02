@@ -1,5 +1,5 @@
-import {createMatch} from './match.mjs?v=107'
-import {HZ} from './protocol.mjs?v=69'
+import {createMatch} from './match.mjs?v=120'
+import {HZ} from './protocol.mjs?v=120'
 
 // Shader compilation, mirror passes, and the host's frame rate never set
 // the simulation step. One worker lives for exactly one host round.

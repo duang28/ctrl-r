@@ -1,8 +1,8 @@
 import {course} from '../course.mjs?v=107'
 import {Drivetrain} from '../drivetrain.mjs?v=67'
-import {startingGrid} from './match.mjs?v=107'
-import {propose} from './driver.mjs?v=107'
-import {clamp, compare, controls, HZ, STEP, IDS, NAMES, unpack, validFrame} from './protocol.mjs?v=69'
+import {startingGrid} from './match.mjs?v=120'
+import {propose} from './driver.mjs?v=120'
+import {clamp, compare, controls, HZ, STEP, IDS, NAMES, unpack, validFrame} from './protocol.mjs?v=120'
 
 const mix=(a,b,f)=>a+(b-a)*f
 const positions=['d','x','vel','dx','steer','slip']
@@ -85,7 +85,7 @@ export function createPresentation(rules,round,slot,grid) {
         // Ease nearby bumpers onto the listener's time line so a leader
         // does not appear to be behind during a real side-by-side pass.
         const gap=c.d-latest.cars[slot].d
-        const near=clamp((42-Math.abs(gap-Math.round(gap/route.L)*route.L))/30,0,1)
+        const near=clamp((42-Math.abs(route.sprint?gap:gap-Math.round(gap/route.L)*route.L))/30,0,1)
         if(near && !c.finishTime) {
           v.d=mix(v.d,c.d+c.vel*age,near)
           v.x=clamp(mix(v.x,c.x+c.dx*age,near),-6.68,6.68)

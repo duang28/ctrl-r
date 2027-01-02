@@ -1,9 +1,9 @@
-import {createLobby} from './host-core.mjs?v=115'
-import {LAP,PORT_LAP} from '../course.mjs?v=107'
-import {cleanRules,int,validResult,compare} from './protocol.mjs?v=69'
+import {createLobby} from './host-core.mjs?v=120'
+import {course} from '../course.mjs?v=107'
+import {cleanRules,int,validResult,compare} from './protocol.mjs?v=120'
 
 const grid=Object.freeze([true,true,false,false])
-const distance=rules=>(rules.route==='port'?PORT_LAP:LAP)*rules.laps
+const distance=rules=>course(false,rules.route).L*rules.laps
 const rows=data=>data.map(({slot,time,metres,assisted})=>({slot,time,metres,assisted})).sort(compare)
 
 // A peer can only describe this two-seat grid. Never forward arbitrary
@@ -45,7 +45,7 @@ export function readRoom(m,previous) {
 // Bind the two live channels to the shared lobby. The host core owns the
 // start barrier, result, timeouts and rematch just as in a six-digit room.
 // Only the fixed, public-to-the-pair projection above leaves this adapter.
-export function createFaceRoom(now,publish,closed) {
+export function createFaceRoom(now,publish,closed,route='port') {
   const core=createLobby({now})
   let state,hidden=false,offline=false
   const host={ip:'host',end(){},send(m){
@@ -62,7 +62,7 @@ export function createFaceRoom(now,publish,closed) {
   return {
     refresh(){
       if(state)publish({...state,now:now()})
-      else core.pair(host,guest,{route:'port',level:'casual',laps:1})
+      else core.pair(host,guest,{route,level:'casual',laps:1})
     },
     receive(slot,m){
       if(!state||!int(slot,0,1)||!m)return false

@@ -14,7 +14,7 @@ import {COLUMNS} from '../site/online/protocol.mjs'
 import {nativeChrome} from './native.mjs'
 
 const scenario=process.argv[2]||'peer'
-assert.ok(['peer','screens','series','reverse','desktops','touch','pairing','timing','controls','return','lifecycle','delayed','packed'].includes(scenario))
+assert.ok(['routes','peer','screens','series','reverse','desktops','touch','pairing','timing','controls','return','lifecycle','delayed','packed'].includes(scenario))
 const dir=resolve('.neon/face-qa',scenario)
 const tls=temporaryTLS()
 const key=new X509Certificate(tls.cert).publicKey.export({type:'spki',format:'der'})
@@ -23,7 +23,7 @@ if(process.platform==='win32')args.push('--use-angle=d3d11')
 const chrome=process.env.NEON_CHROME||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined)
 const soloPages=new Set()
 const browsers=[],report={scenario,browsers:[],sockets:0,unexpected:0,errors:[],passed:false}
-const app=await startPages(tls,scenario==='packed'?dir:null),base=app.url+'/'
+const app=await startPages(tls,['packed','routes'].includes(scenario)?dir:null),base=app.url+'/'
 const start=Date.now()
 const log=(...data)=>console.log(Math.round((Date.now()-start)/1000)+'s',...data)
 const records={
@@ -159,7 +159,7 @@ async function decode(p,selector) {
 const visible=(p,id)=>p.locator('#'+id).waitFor({state:'visible'})
 const click=(p,id)=>p.locator('#'+id).click()
 async function openFace(p) {
-  await click(p,'onlinePlay')
+  await click(p,scenario==='routes'?'modeOnline':'onlinePlay')
   await visible(p,'roomSetup')
   assert.ok(await p.isVisible('#roomCreate')&&!await p.isVisible('#moreRaces'))
   await click(p,'faceOpen')
@@ -200,7 +200,7 @@ async function paste(p,value) {
 async function paired(a,b) {
   for(const [i,p] of [a,b].entries()) {
     await visible(p,'roomGrid')
-    assert.match(await text(p,'roomTrack'),/星港码头 · 1 圈/)
+    assert.match(await text(p,'roomTrack'),scenario==='routes'?/中环夜赛 · 1 圈/:/星港码头 · 1 圈/)
     assert.match(await text(p,'raceRules'),/2 名真人 · 2 辆 AI（休闲）/)
     assert.equal(await text(p,'mySeat'),i?'#17':'#01')
     assert.equal(await p.locator('#roomSeats li.vacant').count(),2)
@@ -851,7 +851,42 @@ async function peer() {
 }
 try {
   await mkdir(dir,{recursive:true})
-  if(scenario==='peer')await peer()
+  if(scenario==='routes'){
+    const a=await driver(true),b=await driver(true)
+    await garage(a)
+    await click(a,'challenge')
+    await click(a,'district')
+    await a.waitForSelector('#modes[data-route=central]')
+    await link(a,b)
+    assert.ok(!await b.isVisible('#roomEdit'))
+    await click(a,'roomEdit')
+    await shot(a,'hong-kong')
+    await a.setViewportSize({width:844,height:390})
+    await shot(a,'wide')
+    await a.click('[data-track=crossing]')
+    assert.ok(await a.isDisabled('#roomPlus')&&await a.isDisabled('#roomMinus'))
+    const sh=process.env.TEST_ROUTE==='xuhui'
+    if(sh){
+      await a.locator('#onlineCities button').nth(2).click()
+      await a.click('[data-track=xuhui]')
+      await click(a,'roomPlus')
+    }
+    await click(a,'applyRules')
+    for(const p of [a,b])await p.waitForFunction(expected=>document.querySelector('#roomTrack').textContent===expected,
+      sh?'徐汇滨江·滨江蓝调 · 2 圈':'维港穿越 · 单程')
+    await a.waitForSelector('#roomStart:enabled')
+    await b.setViewportSize({width:1024,height:768})
+    await click(a,'roomStart')
+    for(const p of [a,b]){
+      await p.waitForFunction(()=>metrics.go.length===1)
+      assert.match(await p.getAttribute('#race','aria-label'),sh?/滨江蓝调/:/维港穿越/)
+      assert.equal(await p.getAttribute('body','data-course'),sh?'sh':'hk')
+      assert.ok(!await p.evaluate(sh=>performance.getEntriesByType('resource').some(r=>/cruise[.]mjs|city-cars[.]mjs/.test(r.name)||(!sh&&r.name.includes('shanghai-sky'))),sh))
+    }
+    log('Host-only route change and synchronized start',sh?'xuhui':'crossing')
+    await shot(b,sh?'xuhui':'sprint')
+  }
+  else if(scenario==='peer')await peer()
   else if(scenario==='screens')await screens()
   else if(scenario==='series')await series(false,true)
   else if(scenario==='reverse')await series(true,false)

@@ -788,13 +788,13 @@ test('allowlist covers shipped game assets, no directories, drafts or repository
   for(const path of ['/README.md','/site/','/..%2froom/server.mjs','/private.js','/secret.json','/online/lobby.mjs.map','/stills/'])assert.equal(publicAsset(path),null)
   const html=readFileSync(new URL('../site/index.html',import.meta.url),'utf8')
   assert.ok(html.includes('<meta name="neon-room" content="">'))
-  assert.equal(html.match(/garage31\.js\?v=118/g)?.length,2)
-  assert.match(html,/friends\.js\?v=115/)
-  assert.match(html,/online\/lobby\.css\?v=115/)
+  assert.equal(html.match(/garage31\.js\?v=120/g)?.length,2)
+  assert.match(html,/friends\.js\?v=120/)
+  assert.match(html,/online\/lobby\.css\?v=120/)
   const code=readFileSync(new URL('../site/garage31.js',import.meta.url),'utf8')
-  assert.match(code,/race\.js\?v=114/)
+  assert.match(code,/race\.js\?v=120/)
   const entry=readFileSync(join(root,'friends.js'),'utf8')
-  assert.match(entry,/online\/lobby\.mjs\?v=115/)
+  assert.match(entry,/online\/lobby\.mjs\?v=120/)
 })
 
 test('Shanghai mode cards serve three local images, including a dedicated drift cover',()=>{
@@ -857,15 +857,18 @@ test('Pages imports, the host worker and dynamic districts stay in one versioned
   assert.equal(versions.get('grid.css'),'?v=112')
   assert.equal(versions.get('body-panels.mjs'),'?v=99')
   for(const key of ['sport-seats.mjs'])assert.equal(versions.get(key),'?v=105',key)
-  for(const key of ['night-lights.mjs','shores.mjs','awareness.mjs','race-audio.js','cruise.mjs','city-cars.mjs'])assert.equal(versions.get(key),'?v=100',key)
-  for(const key of ['garage31.js','lobby.js','showroom.css','plates.mjs'])assert.equal(versions.get(key),'?v=118',key)
+  for(const key of ['night-lights.mjs','shores.mjs','awareness.mjs','race-audio.js'])assert.equal(versions.get(key),'?v=100',key)
+  for(const key of ['cruise.mjs','city-cars.mjs'])assert.equal(versions.get(key),'?v=119',key)
+  for(const key of ['lobby.js','showroom.css','plates.mjs'])assert.equal(versions.get(key),'?v=118',key)
   for(const key of ['rosso/paint.mjs','rosso/cabin.mjs'])assert.equal(versions.get(key),'?v=115',key)
   assert.equal(versions.get('drive-controls.mjs'),'?v=105')
   for(const key of ['cockpit.mjs'])assert.equal(versions.get(key),'?v=103',key)
-  for(const key of ['race.js','online/link.mjs','online/pair-code.mjs'])assert.equal(versions.get(key),'?v=114',key)
-  for(const key of ['friends.js','online/lobby.mjs','online/lobby.css','online/transport.mjs',
-    'online/direct.mjs','online/host-core.mjs','online/face.mjs','online/face-wire.mjs','online/face-room.mjs',
-    'online/scanner.mjs','online/pairing.mjs'])assert.equal(versions.get(key),'?v=115',key)
+  for(const key of ['online/pair-code.mjs'])assert.equal(versions.get(key),'?v=114',key)
+  for(const key of ['friends.js','garage31.js','race.js','online/lobby.css',
+    ...'protocol driver match presentation worker link recovery host-core direct face-room face-wire transport lobby'.split(' ').map(n=>'online/'+n+'.mjs')])
+    assert.equal(versions.get(key),'?v=120',key)
+  for(const key of ['online/face.mjs','online/scanner.mjs','online/pairing.mjs'])assert.equal(versions.get(key),'?v=115',key)
+  for(const key of ['online/limits.mjs','online/standings.mjs'])assert.equal(versions.get(key),'?v=113',key)
   assert.equal(versions.get('online/vendor/jsQR.js'),'?v=1.4.0')
   for(const key of ['landmarks.mjs',
     'west-bund.mjs','course.mjs','course-props.mjs','challenges.mjs','gantry.mjs','guide.mjs','legend.mjs',
@@ -881,10 +884,7 @@ test('Pages imports, the host worker and dynamic districts stay in one versioned
   assert.equal(versions.get('opponents.mjs'),'?v=79')
   for(const key of ['traffic.mjs'])assert.equal(versions.get(key),'?v=78',key)
   assert.equal(versions.get('street-reflection.mjs'),'?v=67')
-  for(const key of ['worker','match','presentation','driver'])
-    assert.equal(versions.get('online/'+key+'.mjs'),'?v=107',key)
-  for(const key of ['protocol','recovery'])
-    assert.equal(versions.get('online/'+key+'.mjs'),'?v=69',key)
+
 })
 
 test('real loopback HTTP and WS require expected origin, host, method and paths',{timeout:12000},async t=>{

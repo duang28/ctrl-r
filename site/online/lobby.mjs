@@ -1,9 +1,9 @@
 import {course,courseMap} from '../course.mjs?v=107'
 import {liveries} from '../opponents.mjs?v=79'
-import {LEVELS,IDS,NAMES,CALLSIGNS,REJOIN_MS,isCode,isToken,clamp,DEFAULT_RULES,digits,groupCode,cleanRules} from './protocol.mjs?v=69'
-import {roomURL,connectRoom} from './transport.mjs?v=115'
+import {LEVELS,IDS,NAMES,CALLSIGNS,REJOIN_MS,isCode,isToken,clamp,TRACKS,DEFAULT_RULES,digits,groupCode,cleanRules} from './protocol.mjs?v=120'
+import {roomURL,connectRoom} from './transport.mjs?v=120'
 
-import {clearSeat,parkSeat,takeSeat} from './recovery.mjs?v=69'
+import {clearSeat,parkSeat,takeSeat} from './recovery.mjs?v=120'
 
 const errors={
   pairing:'没连上朋友。请连到同一个 Wi-Fi，允许访问本地网络，再试一次。',
@@ -34,7 +34,8 @@ const errors={
 }
 const errorText=reason=>typeof reason==='string'&&Object.hasOwn(errors,reason)?errors[reason]:'没能连上，请重新开房或用新邀请加入。'
 const local=()=>['127.0.0.1','localhost','[::1]'].includes(location.hostname)
-const description=r=>course(false,r.route).title+' · '+r.laps+' 圈 · AI '+LEVELS[r.level]
+const trackLabel=r=>course(false,r.route).title+' · '+(r.route==='crossing'?'单程':r.laps+' 圈')
+const description=r=>trackLabel(r)+' · AI '+LEVELS[r.level]
 function invitation(canvas,address,encode) {
   const qr=encode(address,{ecc:'M',border:4})
   const size=qr.size*8
@@ -103,7 +104,7 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
     }
     if(loading?.revision===revision)return
     const task=loading={revision}
-    Promise.all([prepare(rules),import('./link.mjs?v=114')]).then(([,mod])=>{
+    Promise.all([prepare(rules),import('./link.mjs?v=120')]).then(([,mod])=>{
       if(loading!==task)return
       createLink=mod.createLink
       prepared=revision
@@ -180,7 +181,7 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
       connecting=true
       prompt('正在打开同网互扫…','两人连上同一 Wi-Fi 即可交换邀请和回码。','取消',()=>{reset();setup()})
       try {
-        const [ui,transport]=await Promise.all([import('./face.mjs?v=115'),import('./face-wire.mjs?v=115')])
+        const [ui,transport]=await Promise.all([import('./face.mjs?v=115'),import('./face-wire.mjs?v=120')])
         if(current!==attempt)return
         connectFace=transport.connectFace
         face=ui.installFace({panel,exit,connected,note,notice})
@@ -236,30 +237,63 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
     connect({type:'preview',token})
   }
 
-  function configure(parent,key) {
-    const options=[...$(parent).querySelectorAll('button')]
-    for(const b of options) {
-      if(key==='track') {
-        const {points}=courseMap(false,240,120,10,b.dataset.track)
-        b.querySelector('path').setAttribute('d','M'+points.map(p=>Math.round(p.x)+' '+Math.round(p.y)).join('L')+'Z')
-      }
-      b.onclick=()=>{
-        rules[key==='track'?'route':key]=b.dataset[key]
-        for(const el of options)el.setAttribute('aria-pressed',String(el===b))
-      }
-    }
+  // Capture the mode picker only for a new room. A guest's private
+  // selection must never override the host or change their solo preferences.
+  function hostRoute(){
+    const menu=$('modes')
+    if(menu?.open&&TRACKS.includes(menu.dataset.route))return menu.dataset.route
+    const scene=$('scene-menu')?.dataset.scene
+    return scene==='1'?'central':scene==='2'?'bund':undefined
   }
-  configure('onlineTracks','track')
-  configure('roomLevels','level')
-  function laps(change) {
-    rules.laps=clamp(rules.laps+change,1,9)
-    $('roomLaps').textContent=rules.laps+' 圈'
-    $('roomMinus').disabled=rules.laps===1
-    $('roomPlus').disabled=rules.laps===9
+  const cities=[...$('onlineCities').querySelectorAll('button')]
+  const tracks=[...$('onlineTracks').querySelectorAll('button')]
+  const levels=[...$('roomLevels').querySelectorAll('button')]
+  const paths=new Map()
+  let circuitLaps=1
+  function laps(change){
+    const sprint=rules.route==='crossing'
+    if(!sprint)circuitLaps=clamp(circuitLaps+change,1,9)
+    rules.laps=sprint?1:circuitLaps
+    $('roomLaps').textContent=sprint?'单程':rules.laps+' 圈'
+    $('roomMinus').disabled=sprint||rules.laps===1
+    $('roomPlus').disabled=sprint||rules.laps===9
+  }
+  function pick(route){
+    rules.route=route
+    const city=Math.floor(TRACKS.indexOf(route)/2)
+    cities.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===city)))
+    // Defer route previews until the host actually opens the editor.
+    tracks.forEach((btn,i)=>{
+      const key=TRACKS[city*2+i]
+      btn.setAttribute('aria-pressed',String(key===route))
+      if(btn.dataset.track===key&&btn.querySelector('path').hasAttribute('d'))return
+      const track=course(false,key)
+      if(!paths.has(key)){
+        const {points}=courseMap(false,240,120,10,key)
+        paths.set(key,'M'+points.map(p=>Math.round(p.x)+' '+Math.round(p.y)).join('L')+(track.sprint?'':'Z'))
+      }
+      btn.dataset.track=key
+      const svg=btn.querySelector('svg'),km=btn.querySelector('small')
+      svg.querySelector('path').setAttribute('d',paths.get(key))
+      km.textContent=track.L/1000+' km'
+      btn.replaceChildren(svg,track.title.split('·').at(-1),km)
+    })
+    laps(0)
+  }
+  cities.forEach((btn,i)=>btn.onclick=()=>{
+    if(btn.getAttribute('aria-pressed')!=='true')pick(TRACKS[i*2])
+  })
+  for(const btn of tracks)btn.onclick=()=>pick(btn.dataset.track)
+  for(const btn of levels)btn.onclick=()=>{
+    rules.level=btn.dataset.level
+    for(const el of levels)el.setAttribute('aria-pressed',String(el===btn))
   }
   $('roomMinus').onclick=()=>laps(-1)
   $('roomPlus').onclick=()=>laps(1)
-  $('roomCreate').onclick=()=>connect({type:'create',rules:{...saved}})
+  $('roomCreate').onclick=()=>{
+    const route=hostRoute()??saved.route
+    connect({type:'create',rules:{...saved,route,laps:route==='crossing'?1:saved.laps}})
+  }
   function explore(items,note) {
     const list=$('publicRooms')
     list.replaceChildren()
@@ -309,9 +343,9 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
   $('roomEdit').onclick=()=>{
     if(!state||wire.slot)return
     rules={...state.rules}
-    for(const b of dialog.querySelectorAll('[data-track],[data-level]'))
-      b.setAttribute('aria-pressed',String(b.dataset.track===rules.route||b.dataset.level===rules.level))
-    laps(0)
+    circuitLaps=rules.laps
+    pick(rules.route)
+    for(const b of levels)b.setAttribute('aria-pressed',String(b.dataset.level===rules.level))
     panel('roomOptions','应用后，所有车手都会收到新规则。')
   }
   $('discardRules').onclick=()=>drawRoom()
@@ -504,7 +538,7 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
       allowed?host?'车手已就绪，发车后同步倒数。':'准备完成，等待房主发车。':
       n<2?'再来 1 位车手即可发车，空位由 AI 补齐。':'载入完成后自动就绪，保持游戏在前台。')
     panel('roomGrid',note)
-    $('roomTrack').textContent=course(false,r.route).title+' · '+r.laps+' 圈'
+    $('roomTrack').textContent=trackLabel(r)
     $('raceRules').textContent=n+' 名真人 · '+(4-n)+' 辆 AI（'+LEVELS[r.level]+'） · 原厂 458'
     $('roomEdit').hidden=!host
     $('roomAdmin').hidden=!host||!!wire.paired
@@ -690,7 +724,7 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
       if(restoring)return
       const task=restoring={round:m.round}
       prompt('正在回到比赛','正在恢复你的赛车和赛道…')
-      Promise.all([prepare(m.rules),import('./link.mjs?v=114')]).then(([,mod])=>{
+      Promise.all([prepare(m.rules),import('./link.mjs?v=120')]).then(([,mod])=>{
         if(task!==restoring || state.round!==task.round)return
         createLink=mod.createLink
         prepared=m.revision
@@ -724,7 +758,7 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
     try {
       const url=roomURL(location,endpoint())
       if(!url&&!direct)return panel('roomOffline')
-      const start=direct?(await import('./direct.mjs?v=115')).connectDirect:connectRoom
+      const start=direct?(await import('./direct.mjs?v=120')).connectDirect:connectRoom
       if(current!==attempt)return
       attach(start,{url,hello:identify(hello,url)})
     } catch {if(current===attempt)problem(direct?'pairing':'service')}
@@ -763,7 +797,7 @@ export function installRoom({direct=false,launch,prepare,returnToGarage,notice})
   function connected(channels) {
     // Once the channels open, cancellation must also release the room wire.
     prompt('正在入座…','两台设备都要留在游戏里。','取消',()=>{reset();face.home()})
-    try {attach(connectFace,channels)}
+    try {attach(connectFace,{...channels,route:hostRoute()})}
     catch {channels.pc.close();problem('network')}
   }
   return show

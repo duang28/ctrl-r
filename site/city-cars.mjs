@@ -161,8 +161,10 @@ const fragmentShader=`
 varying float kind;
 varying vec3 norm,eye,pos;
 uniform vec3 tint,ambient;
-uniform float stopLamp;
+uniform float stopLamp,coverage;
 void main(){
+ // Screen-door fade retains depth testing and the reflection pass.
+ if(coverage<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>=coverage)discard;
  vec3 v=normalize(eye),n=normalize(norm);
  n=faceforward(n,-v,n);
  float d=length(eye),reflection=reflect(-v,n).y;
@@ -205,7 +207,7 @@ export function cityCars({world,mesh,geo,Attr,shader,vec,makeShadow,group}){
   return g
  }
  function make(kind){
-  const uniforms={tint:{value:vec()},ambient:{value:vec()},stopLamp:{value:0},spin:{value:0}}
+  const uniforms={tint:{value:vec()},ambient:{value:vec()},stopLamp:{value:0},coverage:{value:1},spin:{value:0}}
   const body=reflectOnRoad(new mesh(shape(kind),new shader({uniforms,vertexShader,fragmentShader,side:2})))
   const rig=new group(),shade=makeShadow()
   shade.material.uniforms.front.value.set(1.44,.86,.14)
@@ -218,13 +220,25 @@ export function cityCars({world,mesh,geo,Attr,shader,vec,makeShadow,group}){
   let count=0
   for(const c of cars){
    const p=route.sample(c.d,0,c.x)
-   if(camera && Math.hypot(camera.x-p.x,camera.z-p.z)<c.half+.72)continue
+   const yaw=p.h+c.turn
+   let coverage=c.visibility??1
+   if(camera){
+    // The chase lens trails the player. Hide a passed car until the lens
+    // clears its roof, without culling a bus in the adjacent lane.
+    const dx=camera.x-p.x,dz=camera.z-p.z,cs=Math.cos(yaw),sn=Math.sin(yaw)
+    const along=Math.abs(dx*sn-dz*cs)-c.half-.5
+    const across=Math.abs(dx*cs+dz*sn)-(c.kind==='bus'?1.6:1.38)
+    coverage=Math.min(coverage,Math.max(along/2,across/.85))
+   }
+   if(coverage<=0)continue
    const {rig,body,uniforms,shade}=slots[count++]??=make(c.kind)
    rig.visible=true
    rig.position.set(p.x,0,p.z)
-   rig.rotation.y=-p.h-c.turn+(c.dir<0?Math.PI:0)
+   rig.rotation.y=-yaw
+   uniforms.coverage.value=coverage
    body.geometry=shape(c.kind)
-   shade.scale.set(c.half/2.33,c.kind==='bus'?1.24:1,1)
+   const footprint=Math.sqrt(coverage)
+   shade.scale.set(c.half/2.33*footprint,(c.kind==='bus'?1.24:1)*footprint,1)
    uniforms.tint.value.set(c.paint>>16,(c.paint>>8)&255,c.paint&255).multiplyScalar(1/255)
    uniforms.ambient.value.set(...(route.sh?[.37,.29,.44]:[.12,.21,.31]))
    uniforms.stopLamp.value=+c.braking

@@ -5,8 +5,8 @@ import {RaceClock} from '../session.mjs?v=67'
 import {ChallengeRun} from '../challenges.mjs?v=107'
 import {BodyFeedback} from '../feedback.mjs?v=67'
 import {createContacts} from '../traffic.mjs?v=78'
-import {STEP, HZ, INPUT_TTL, controls, pack, validInput, validRules, validFrame, compare, isSlot, int} from './protocol.mjs?v=69'
-import {pilots,propose} from './driver.mjs?v=107'
+import {STEP, HZ, INPUT_TTL, controls, pack, validInput, validRules, validFrame, compare, isSlot, int} from './protocol.mjs?v=120'
+import {pilots,propose} from './driver.mjs?v=120'
 
 const grid=[{id:'player',x:0,back:0},...RIVALS]
 const AI_GRACE_TICKS=2.5*HZ
@@ -85,7 +85,8 @@ export function createMatch(rules,humans,round,notify=()=>{},saved=null) {
     cue(c,'impact',{label,side,strength,end})
   }
   const touching=new Set()
-  const contacts=createContacts(route.L,route.sample,(a,b,side,strength,end)=>{
+  // Keep the loop seam outside the entire field on a point-to-point route.
+  const contacts=createContacts(route.sprint?route.L*3:route.L,route.sample,(a,b,side,strength,end)=>{
     impact(a,side,strength,end)
     impact(b,-side,strength,-end)
   },touching)

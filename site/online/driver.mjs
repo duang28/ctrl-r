@@ -3,7 +3,7 @@ import {attackLines, attackTurn, approachBlock} from '../legend.mjs?v=107'
 import {cornering} from '../handling.mjs?v=67'
 import {settings} from '../drivetrain.mjs?v=67'
 import {layout} from '../challenges.mjs?v=107'
-import {clamp} from './protocol.mjs?v=69'
+import {clamp} from './protocol.mjs?v=120'
 
 const stock=settings(0)
 const RAIL=6.68
@@ -51,12 +51,12 @@ export function pilots(route,level) {
   const {L,sample}=route, style=styles[level]
   const events=layout(route.key),blocks=events.filter(e=>e.kind==='block')
   const lines=style.attack?attackLines(route,0,stock,events):[linePlan(route,stock,events)]
-  const rel=delta=>delta-Math.round(delta/L)*L
+  const rel=delta=>route.sprint?delta:delta-Math.round(delta/L)*L
   return (c,peers,elapsed)=>{
     const speed=c.vel,d=c.d, x=c.x
     if(elapsed<style.reaction+.08*c.slot)return {gas:elapsed<0,brake:false,turn:0,boost:false,slide:false}
     const line=lines[c.slot%lines.length]
-    const at=v=>line[Math.floor(((v%L+L)%L)/4)]
+    const at=v=>line[route.sprint?clamp(Math.floor(v/4),0,line.length-1):Math.floor(((v%L+L)%L)/4)]
     let aim=at(d+speed*.38).x
     let target=Math.min(style.cap,at(d+style.look*speed).speed*style.pace)
     target*=1-.012*((c.slot+2)%4)

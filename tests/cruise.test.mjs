@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createCruise} from '../site/cruise.mjs'
+import {createCruise,passVisibility} from '../site/cruise.mjs'
 import {coachwork} from '../site/city-cars.mjs'
 import {layout} from '../site/challenges.mjs'
 import {course} from '../site/course.mjs'
 import {locateLights} from '../site/night-lights.mjs'
 
-const keys=['lake','port','central','crossing','bund']
+const keys=['lake','port','central','crossing','bund','xuhui']
 function trip(key,speed,seconds,x=0){
  const route=course(false,key),road=createCruise(route,0,layout(key)),seen=new Set()
  let passes=0,opposing=0,d=0,lap=0,pool=0,brakes=0
@@ -21,6 +21,7 @@ function trip(key,speed,seconds,x=0){
   if(d>=(lap+1)*route.L)road.layout(layout(key,++lap))
   pool=Math.max(pool,road.cars.length)
   for(const car of road.cars){
+   assert.equal(car.dir,1)
    seen.add(car.kind)
    if(car.braking)brakes++
    assert.ok(Math.abs(car.x)<6.68&&Number.isFinite(car.turn)&&car.vel>=0)
@@ -32,7 +33,7 @@ function trip(key,speed,seconds,x=0){
 test('city fleets stay on the local driving side and start outside the blind spot',()=>{
  for(const key of keys){
   const route=course(false,key)
-  for(const start of [0,route.practice]){
+  for(const start of [0,route.practice??0]){
    const road=createCruise(route,start,layout(key))
    assert.ok(road.cars.length>=2)
    for(const car of road.cars){
@@ -42,13 +43,13 @@ test('city fleets stay on the local driving side and start outside the blind spo
   }
  }
 })
-test('separate city fleets, overtakes, oncoming traffic, long-run and sprint continuity',()=>{
- const [lake,port,hk,crossing,bund]=keys.map(key=>trip(key,52,182))
- for(const run of [lake,port,hk,crossing,bund]){
-  assert.ok(run.passes>3&&run.opposing>5)
-  assert.ok(run.pool<22)
-  assert.ok(run.brakes>0)
+test('separate city fleets, same-direction overtakes, long-run and sprint continuity',()=>{
+ const [lake,port,hk,crossing,bund,xuhui]=keys.map(key=>trip(key,52,182))
+ for(const run of [lake,port,hk,crossing,bund,xuhui]){
+  assert.ok(run.passes>3&&run.opposing===0)
+  assert.ok(run.pool<=6)
  }
+ assert.ok(hk.brakes>0)
  assert.ok(hk.passes>bund.passes&&bund.passes>lake.passes)
  assert.ok(hk.seen.has('taxi')&&hk.seen.has('bus')&&crossing.seen.has('bus'))
  assert.ok(!lake.seen.has('bus')&&lake.seen.has('coupe')&&bund.seen.has('saloon'))
@@ -57,24 +58,46 @@ test('separate city fleets, overtakes, oncoming traffic, long-run and sprint con
 test('waiting at the roadside cannot accumulate an unbounded stream or score a pass',()=>{
  for(const key of ['central','bund','lake']){
   const run=trip(key,0,270,key==='central'?-4.7:4.7)
-  assert.ok(run.pool<28)
+  assert.ok(run.pool<=6)
   assert.equal(run.passes+run.opposing,0)
  }
 })
-test('closing on a bumper slows the player, changing lanes enables a clean overtake',()=>{
- const road=createCruise(course(false,'lake'),0,layout('lake'))
- const car=road.cars[0],near=car.d-4.95
- const p={d:near,next:near+.78,x:car.x,vel:70,dx:0}
- const {hit,pass}=road.step(1/90,p)
- assert.ok(hit&&p.vel<=car.vel&&p.next<near+.78&&!pass)
- const clear=createCruise(course(false,'lake'),0,layout('lake'))
- let count=0
- for(let d=0;d<170;d+=.5){
-  const e=clear.step(1/90,{d,next:d+.5,x:0,vel:45,dx:0})
-  if(e.pass?.overtake)count++
-  assert.ok(!e.hit)
+test('sparse encounters at 144 km/h, with no oncoming vehicles',()=>{
+ for(const key of keys){
+  const {passes,opposing}=trip(key,40,60)
+  assert.ok(passes>=3&&passes<=9,key)
+  assert.equal(opposing,0)
  }
- assert.equal(count,1)
+})
+test('passing directly through a car never alters steering, velocity or progress',()=>{
+ for(const key of keys){
+  const road=createCruise(course(false,key),0,layout(key))
+  const car=road.cars[0]
+  let count=0,overlap=false
+  for(let d=car.d-30,end=d+100;d<end;d+=70/90){
+   const player=Object.freeze({d,next:d+70/90,x:car.x,vel:70,dx:.02})
+   const {hit,pass}=road.step(1/90,player)
+   assert.ok(!hit)
+   if(Math.abs(d-car.d)<.5)overlap=true
+   if(pass?.overtake)count++
+  }
+  assert.ok(overlap)
+  assert.equal(count,1)
+ }
+})
+test('hide a road car during overlap, retain adjacent traffic and restore after passing',()=>{
+ for(const car of [{kind:'sedan',half:2.33},{kind:'bus',half:4.75}]){
+  assert.equal(passVisibility(car,0,0),0)
+  assert.equal(passVisibility(car,0,4.78),1)
+  let prev=0
+  for(let gap=0;gap<20;gap+=.25){
+   const v=passVisibility(car,gap,0)
+   assert.ok(v>=prev&&v<=1&&v-prev<.1)
+   assert.equal(v,passVisibility(car,-gap,0))
+   prev=v
+  }
+  assert.equal(prev,1)
+ }
 })
 test('street vehicle meshes have finite vertices, wheel hubs, lamps and valid indices',()=>{
  for(const kind of ['sedan','taxi','saloon','bus','coupe']){

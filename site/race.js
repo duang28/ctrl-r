@@ -486,19 +486,18 @@ export async function createRace({s,car,shanghaiViews,harbour,waterfront,eastban
  }
  function driveTraffic(dt,step){
   const d=dist+loops*L
-  const pose={d,x,dx,vel,next:d+step}
-  const {hit,pass}=traffic.step(dt,pose)
-  x=pose.x;dx=pose.dx;vel=pose.vel
-  if(hit)contact({event:hit})
+  const {pass}=traffic.step(dt,{d,x,vel,next:d+step})
   if(pass){
    wakeTime=elapsed;wake=pass.amount*pass.side
    if(!muted)sound.slipstream(pass.side,pass.amount)
   }
-  return Math.max(0,pose.next-d)
  }
  function streetView(delta){
   const d=dist+loops*L
-  const visible=traffic.cars.filter(c=>Math.abs(c.d-d)<325)
+  const visible=traffic.cars.filter(c=>{
+   c.visibility=cruiseModule.passVisibility(c,c.d-d,c.x-x)
+   return c.visibility>0&&Math.abs(c.d-d)<325
+  })
   visible.sort((a,b)=>Math.abs(a.d-d)-Math.abs(b.d-d))
   illuminate(visible,d,down('brake'),body.boost)
   rear.update(visible,d,x,vel,route,clock,street)
@@ -520,6 +519,7 @@ export async function createRace({s,car,shanghaiViews,harbour,waterfront,eastban
  }
  function rank(){return order.findIndex(c=>c.id==='player')+1}
  function lapLabel(){
+  if(online&&route.sprint)return '联机 '+online.label+'　单程冲刺'
   if(online)return '联机 '+online.label+'　LAP '+raceClock.lap+' / '+laps
   if(route.sprint)return (rivals?'四车竞速':'计时挑战')+'　单程冲刺'
   return (rivals?'四车竞速':'计时挑战')+'　 LAP '+raceClock.lap+' / '+laps
@@ -1110,7 +1110,7 @@ export async function createRace({s,car,shanghaiViews,harbour,waterfront,eastban
    if(hit.strength>.025)showImpact(hit.strength>.62?'撞击护栏':'擦碰护栏',side,hit.strength)
   }
   let step=vel*dt*(1-.08*Math.abs(steer))/(1-curve*x)
-  if(traffic&&dt>0)step=driveTraffic(dt,step)
+  if(traffic&&dt>0)driveTraffic(dt,step)
   let stepField
   if(start){
    start.motion={d:dist+step,x,dx,vel,steer,slip,angle,carId:driverId}
@@ -1352,7 +1352,7 @@ export async function createRace({s,car,shanghaiViews,harbour,waterfront,eastban
  }
  async function loadDistrict(key,withTraffic=false){
   if(withTraffic&&!street){
-   const [logic,{cityCars}]=await Promise.all([import('./cruise.mjs?v=100'),import('./city-cars.mjs?v=100')])
+   const [logic,{cityCars}]=await Promise.all([import('./cruise.mjs?v=119'),import('./city-cars.mjs?v=119')])
    cruiseModule=logic
    try{trafficOn=localStorage.getItem(logic.trafficKey)!=='0'}catch{}
    street=cityCars({world,mesh,geo,Attr,shader,vec,makeShadow,group})
